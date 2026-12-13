@@ -29,6 +29,9 @@ data/mind-small/
 /data/MINDsmall_dev/
 data/processed/
 
+# flow not needed
+Online FlowChart & Diagrams Editor - Mermaid Live Editor.html
+
 # Local runtime files
 *.log
 *.pid
