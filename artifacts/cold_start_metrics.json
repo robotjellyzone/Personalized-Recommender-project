@@ -1,0 +1,9 @@
+{
+  "content_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dimension": 384,
+  "num_articles": 21417,
+  "mean_neighbor_similarity": 0.4044153392314911,
+  "median_neighbor_similarity": 0.3892243504524231,
+  "new_user_strategy": "popularity_plus_exploration",
+  "new_article_strategy": "content_similarity_plus_popularity"
+}

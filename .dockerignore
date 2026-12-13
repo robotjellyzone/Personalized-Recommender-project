@@ -1,0 +1,36 @@
+# Source control and local tooling
+.git/
+.github/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.py[cod]
+*.log
+.env
+.env.*
+!.env.example
+
+# Runtime data and trained model artifacts are bind-mounted into the API
+# container. Never bake them into the image or build context.
+data/
+models/
+artifacts/
+notebooks/
+*.ipynb
+
+# Tests and local-only developer material are not needed in the runtime image.
+tests/
+monitoring/
+*.zip
+
+# Local tracking/vector/model service state
+mlflow.db*
+mlflow-artifacts/
+event-data/
+qdrant_storage/
+ollama-data/

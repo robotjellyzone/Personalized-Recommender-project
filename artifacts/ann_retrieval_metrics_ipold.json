@@ -1,0 +1,18 @@
+{
+  "index_type": "IndexFlatIP",
+  "embedding_dimension": 64,
+  "num_items": 21417,
+  "retrieval_metrics": {
+    "recall@5": 0.0,
+    "recall@10": 0.0,
+    "recall@20": 0.0,
+    "recall@50": 3.264133698916308e-05
+  },
+  "latency_ms": {
+    "mean_ms": 3.7898290014709346,
+    "p50_ms": 2.1702000085497275,
+    "p95_ms": 10.85696500667835,
+    "p99_ms": 20.66870199400005,
+    "max_ms": 29.67790002003312
+  }
+}

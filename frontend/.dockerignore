@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+README.md
+package.json
+tests/
+dev_server.py

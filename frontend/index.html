@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="description" content="PersonalizeRecommender — a personalized discovery workspace powered by two-tower retrieval, cold-start recommendations, and grounded AI." />
+    <title>PersonalizeRecommender — Discovery workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#discover" aria-label="PersonalizeRecommender home">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>personalize<span>recommender</span></strong><small>RECOMMENDATION STUDIO</small></span>
+        </a>
+
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="primary-nav">
+          <button class="nav-item active" data-route="discover"><span class="nav-icon" data-icon="compass"></span><span>Discover</span><kbd>01</kbd></button>
+          <button class="nav-item" data-route="new-user"><span class="nav-icon" data-icon="sparkles"></span><span>New audience</span><kbd>02</kbd></button>
+          <button class="nav-item" data-route="article-lab"><span class="nav-icon" data-icon="file-plus"></span><span>Article studio</span><kbd>03</kbd></button>
+          <button class="nav-item" data-route="similar"><span class="nav-icon" data-icon="layers"></span><span>Similar stories</span><kbd>04</kbd></button>
+          <button class="nav-item" data-route="copilot"><span class="nav-icon" data-icon="message-square"></span><span>AI copilot</span><span class="nav-new">AI</span></button>
+        </nav>
+
+        <div class="sidebar-label sidebar-label-lower">PLATFORM</div>
+        <nav class="primary-nav">
+          <button class="nav-item" data-route="system"><span class="nav-icon" data-icon="activity"></span><span>System health</span></button>
+          <a class="nav-item nav-link" href="/api/docs" target="_blank" rel="noreferrer"><span class="nav-icon" data-icon="external-link"></span><span>API reference</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-status"><span class="status-dot status-checking" id="sidebar-status-dot"></span><div><strong id="sidebar-status-title">Connecting to API</strong><small id="sidebar-status-caption">Checking service health</small></div></div>
+          <div class="sidebar-footer"><span>PersonalizeRecommender</span></div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark"><span></span><span></span><span></span></span><strong>PersonalizeRecommender</strong></div>
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-divider">/</span><strong id="topbar-section">Discover</strong></div>
+          <div class="topbar-actions">
+            <div class="api-pill" id="api-pill"><span class="status-dot status-checking"></span><span>API checking</span></div>
+            <button class="icon-button" id="refresh-status" aria-label="Refresh service status" title="Refresh service status"><span data-icon="refresh"></span></button>
+            <div class="topbar-divider"></div>
+            <div class="user-avatar" title="PersonalizeRecommender workspace">OP</div>
+          </div>
+        </header>
+
+        <div class="page-scroll">
+          <section id="page-container" class="page-container" aria-live="polite"></section>
+          <footer class="page-footer"><span>Built for evidence-led discovery.</span><span>PersonalizeRecommender <b>·</b> v2.0</span></footer>
+        </div>
+      </main>
+    </div>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <div id="overlay-root"></div>
+  </body>
+</html>

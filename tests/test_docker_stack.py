@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_compose_contains_only_stage7_container_services():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  assert set(compose["services"]) == {"api", "prometheus", "grafana"}
+
+def test_api_mounts_saved_notebook_artifacts_read_only():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  api = compose["services"]["api"]
+  mounts = {
+      mount["target"]: mount
+      for mount in api["volumes"]
+      if isinstance(mount, dict) and mount.get("type") == "bind"
+  }
+  assert mounts["/app/data"]["source"] == "${DATA_DIR:-./data}"
+  assert mounts["/app/models"]["source"] == "${MODELS_DIR:-./models}"
+  assert mounts["/app/artifacts"]["source"] == "${ARTIFACTS_DIR:-./artifacts}"
+  assert all(mount.get("read_only") is True for mount in mounts.values())
+  assert api["environment"]["PERSONALIZERECOMMENDER_DATA_DIR"] == "/app/data"
+  assert api["environment"]["PERSONALIZERECOMMENDER_MODELS_DIR"] == "/app/models"
+  assert api["environment"]["PERSONALIZERECOMMENDER_ARTIFACTS"] == "/app/artifacts"
+
+
+def test_api_is_hardened_and_readiness_is_container_healthcheck():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  api = compose["services"]["api"]
+  assert api["read_only"] is True
+  assert api["init"] is True
+  assert "ALL" in api["cap_drop"]
+  assert "no-new-privileges:true" in api["security_opt"]
+  assert "/health" in " ".join(api["healthcheck"]["test"])
+
+
+def test_prometheus_scrapes_api_container_on_internal_network():
+  prometheus = yaml.safe_load((ROOT / "monitoring/prometheus.yml").read_text(encoding="utf-8"))
+  api_jobs = [job for job in prometheus["scrape_configs"] if job["job_name"] == "personalizerecommender-api"]
+  assert len(api_jobs) == 1
+  assert api_jobs[0]["metrics_path"] == "/metrics"
+  assert "api:8000" in api_jobs[0]["static_configs"][0]["targets"]
+
+
+def test_grafana_waits_for_prometheus_and_uses_provisioning():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  grafana = compose["services"]["grafana"]
+  assert grafana["depends_on"]["prometheus"]["condition"] == "service_healthy"
+  assert any("provisioning" in str(volume) for volume in grafana["volumes"])
+  assert any("dashboards" in str(volume) for volume in grafana["volumes"])
+  dashboard_provisioning = yaml.safe_load(
+      (ROOT / "monitoring/grafana/provisioning/dashboards/personalizerecommender.yml")
+      .read_text(encoding="utf-8")
+  )
+  assert dashboard_provisioning["apiVersion"] == 1
+  assert dashboard_provisioning["providers"]
+
+
+def test_grafana_dashboard_is_valid_and_has_panels():
+  dashboard_path = ROOT / "monitoring/grafana/dashboards/personalizerecommender-overview.json"
+  dashboard = json.loads(dashboard_path.read_text(encoding="utf-8"))
+  assert dashboard["panels"]
+  assert len(dashboard["panels"]) >= 5
+
+
+def test_dockerfile_installs_recommendation_extra_and_uses_non_root_user():
+  dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+  assert 'python:3.11-slim' in dockerfile
+  assert '.[recommendation]' in dockerfile
+  assert '.[recommendation,streaming]' not in dockerfile
+  assert 'USER 10001:10001' in dockerfile
+  assert '"personalizerecommender.api:app"' in dockerfile and '"uvicorn"' in dockerfile
+
+
+def test_runtime_data_is_excluded_from_image_build_context():
+  dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+  for entry in ("data/", "models/", "artifacts/"):
+      assert entry in dockerignore
+
+
+def test_stage8_and_stage9_services_are_not_containerized_yet():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  assert "mlflow" not in compose["services"]
+  assert "kafka" not in compose["services"]
+  assert not (ROOT / "Dockerfile.mlflow").exists()
+
+
+def test_api_startup_is_not_blocked_by_optional_kafka():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  api = compose["services"]["api"]
+  # Recommendation serving remains available with Kafka disabled/not installed.
+  assert "depends_on" not in api
+  assert api["environment"]["KAFKA_EVENTS_ENABLED"] == "${KAFKA_EVENTS_ENABLED:-false}"
+  assert api["environment"]["KAFKA_BOOTSTRAP_SERVERS"] == "${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}"

@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Notebook and dataset artifacts (do not commit MIND data or trained weights)
+*.ipynb
+*.parquet
+*.npy
+*.pt
+*.faiss
+*.hnsw
+models/
+artifacts/mind-small/
+artifacts/production/
+data/mind-small/
+data/processed/
+
+# Local runtime files
+*.log
+*.pid
+.DS_Store
+Thumbs.db
+
+# Local Stage 8 MLflow server files
+mlflow.db*
+mlflow-artifacts/
+mlruns/
+
+# Local Kafka event sink (may contain behavioral data)
+data/events/
+
+# Stage 10/11 local service state
+event-data/
+qdrant_storage/
+ollama-data/
+
+# Stage 12 Airflow local state
+airflow-logs/
+airflow-home/
+airflow.db*
+simple_auth_manager_passwords.json.generated
+
+# Scheduled Airflow evaluation reports
+artifacts/airflow/
+
+# Stage 14 frontend local build/test output
+frontend/node_modules/
+frontend/dist/

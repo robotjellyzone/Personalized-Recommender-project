@@ -1,0 +1,365 @@
+Metadata-Version: 2.4
+Name: personalized-recommender-project
+Version: 0.1.0
+Summary: Production-style two-tower recommendation platform with FastAPI, RAG/agent copilot, monitoring and CI/CD.
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: numpy<3,>=1.26
+Requires-Dist: pandas<3,>=2.1
+Requires-Dist: scikit-learn<2,>=1.4
+Requires-Dist: torch<3,>=2.2
+Requires-Dist: fastapi<1,>=0.110
+Requires-Dist: uvicorn[standard]<1,>=0.29
+Requires-Dist: pydantic<3,>=2.6
+Requires-Dist: joblib<2,>=1.3
+Requires-Dist: prometheus-client<1,>=0.20
+Requires-Dist: httpx<1,>=0.27
+Requires-Dist: pyarrow<20,>=14
+Requires-Dist: langgraph>=1.0.1
+Requires-Dist: qdrant-client>=1.20.0
+Requires-Dist: ollama>=0.6.3
+Requires-Dist: sentence-transformers>=5.7.0
+Requires-Dist: apache-airflow==3.4.0
+Provides-Extra: llm
+Requires-Dist: langgraph<2,>=0.2; extra == "llm"
+Requires-Dist: langchain-core<1,>=0.3; extra == "llm"
+Requires-Dist: qdrant-client<2,>=1.9; extra == "llm"
+Requires-Dist: sentence-transformers<6,>=3; extra == "llm"
+Requires-Dist: ollama<1,>=0.3; extra == "llm"
+Provides-Extra: streaming
+Requires-Dist: confluent-kafka<3,>=2.4; extra == "streaming"
+Provides-Extra: tracking
+Requires-Dist: mlflow<4,>=2.12; extra == "tracking"
+Provides-Extra: recommendation
+Requires-Dist: faiss-cpu<2,>=1.8; extra == "recommendation"
+Requires-Dist: sentence-transformers<6,>=3; extra == "recommendation"
+Provides-Extra: monitoring
+Requires-Dist: evidently<1,>=0.4; extra == "monitoring"
+Provides-Extra: dev
+Requires-Dist: pytest<9,>=8; extra == "dev"
+Requires-Dist: pytest-cov<8,>=5; extra == "dev"
+Requires-Dist: ruff<1,>=0.6; extra == "dev"
+Requires-Dist: mypy<2,>=1.10; extra == "dev"
+Requires-Dist: PyYAML<7,>=6.0; extra == "dev"
+
+# PersonalizeRecommender
+
+Production-style personalized discovery platform inspired by public industry engineering patterns from Netflix, Meta and Uber.
+
+## Problem
+
+Build a reusable personalization system that learns user preferences from interaction histories and retrieves/ranks relevant content. The platform also exposes a local AI recommendation copilot that can explain recommendations from structured evidence and a small policy knowledge base.
+
+This is **not Netflix's implementation** and uses only open-source software and public data.
+
+## Why this problem
+
+Netflix describes a direction toward centralized member-preference learning and reusable embeddings for downstream recommendation applications. Meta describes a multi-stage retrieval/ranking architecture with two-tower retrieval and ANN search. Uber describes two-tower embeddings for scalable recommendation retrieval and reusable features.
+
+Sources:
+- Netflix TechBlog: Foundation Model for Personalized Recommendation
+- Meta Engineering: Scaling the Instagram Explore recommendations system
+- Uber Engineering: Innovative Recommendation Applications Using Two Tower Embeddings
+
+## Architecture
+
+```text
+MIND / fixture data
+        |
+        v
+Data validation -> interaction builder
+        |
+        v
+Two-tower training (PyTorch)
+        |
+        +--------------------+
+        |                    |
+        v                    v
+user embeddings        item embeddings
+        |                    |
+        |               ANN retrieval
+        |              (FAISS optional)
+        |                    |
+        +----------+---------+
+                   v
+             ranking service
+                   |
+                   v
+                FastAPI
+                   |
+          +--------+--------+
+          |                 |
+          v                 v
+   recommendation API   AI Copilot
+                           |
+                    tools + RAG
+                           |
+                     local Ollama
+                           |
+                       grounded answer
+
+Observability:
+FastAPI -> Prometheus -> Grafana
+FastAPI -> structured JSON logs -> Loki/OpenTelemetry
+Agent -> Langfuse (optional)
+
+Offline:
+Airflow -> data/training -> MLflow -> evaluation gate -> artifact promotion
+
+Streaming:
+Kafka -> online event consumer -> user profile cache
+```
+
+## Dataset
+
+Primary benchmark: Microsoft MIND (Microsoft News Dataset).
+
+Official page:
+https://msnews.github.io/
+
+Expected files:
+
+```text
+data/mind-small/
+  train/news.tsv
+  train/behaviors.tsv
+  dev/news.tsv
+  dev/behaviors.tsv
+```
+
+For deterministic CI and local smoke tests, the repository contains a tiny MIND-shaped fixture under `data/fixture/`.
+
+## Quickstart
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+
+pip install -e ".[dev]"
+
+python scripts/10_recommend.py
+pytest
+```
+
+The demo trains a small two-tower model, evaluates ranking, saves artifacts and starts a FastAPI smoke test in-process.
+
+## Train on MIND-small
+
+```bash
+python scripts/01_validate_data.py \
+  --data-dir data \
+  --models-dir models \
+  --artifacts-dir artifacts
+```
+
+The script reports:
+
+- AUC
+- MRR
+- NDCG@5
+- NDCG@10
+- Recall@5
+- Recall@10
+- catalog coverage
+
+## Serve
+
+```bash
+export PERSONALIZERECOMMENDER_ARTIFACTS=artifacts
+# Optional overrides when data/ and models/ are mounted elsewhere:
+# export PERSONALIZERECOMMENDER_DATA_DIR=/app/data/processeds
+# export PERSONALIZERECOMMENDER_MODELS_DIR=/app/models
+PYTHONPATH=src uvicorn personalizerecommender.api:app --host 0.0.0.0 --port 8000
+```
+
+Swagger:
+`http://localhost:8000/docs`
+
+Examples:
+
+```bash
+curl http://localhost:8000/health
+curl http://localhost:8000/ready
+curl "http://localhost:8000/recommendations/u1?k=10"
+curl "http://localhost:8000/users/u1/profile"
+curl -X POST http://localhost:8000/recommendations/cold-start/new-user \
+  -H "Content-Type: application/json" \
+  -d '{"k":10,"exclude":[]}'
+curl -X POST http://localhost:8000/recommendations/cold-start/new-article \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Open source AI models are changing software","category":"technology","k":10}'
+curl "http://localhost:8000/recommendations/similar/n1?k=10"
+curl -X POST http://localhost:8000/copilot \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":"u1","question":"Why were these articles recommended?"}'
+curl http://localhost:8000/metrics
+```
+
+## Full open-source stack
+
+| Layer | Tool | Current status |
+|---|---|---|
+| Model | PyTorch | Implemented; training is offline |
+| Retrieval | NumPy + FAISS | Implemented; consumes saved Notebook 05 indexes |
+| API | FastAPI | Implemented and containerized in Stage 7 |
+| Validation | Pydantic | Implemented |
+| Embeddings | Sentence Transformers | Implemented for Notebook 06 new-item cold start; model cache persisted by Docker |
+| Monitoring | Prometheus + Grafana | Implemented and containerized in Stage 7 |
+| Logs | Structured JSON stdout | Implemented in Stage 6 |
+| Tests | Pytest | Implemented |
+| Lint / types | Ruff / MyPy | Configured in CI |
+| CI/CD | GitHub Actions | Configured |
+| Packaging | Docker | Current API + Prometheus + Grafana stack |
+| Experiment tracking | MLflow | Planned for a later stage |
+| Streaming | Apache Kafka | Planned for a later stage |
+| Vector DB / RAG | Qdrant | Planned for a later stage |
+| Agent orchestration | LangGraph | Planned for a later stage |
+| Local LLM | Ollama | Planned for a later stage |
+| Orchestration | Apache Airflow | Planned for a later stage |
+| Drift | Evidently | Planned for a later stage |
+| Deployment | Kubernetes | Planned after Docker validation |
+
+## Evaluation gates
+
+A production candidate is promoted only if it satisfies the configured gates:
+
+```text
+Recall@10 >= 0.20
+NDCG@10 >= 0.15
+MRR       >= 0.15
+AUC       >= 0.55
+```
+
+These are example gates, not claimed benchmark results. Replace them with thresholds justified by your MIND-small experiments.
+
+## Testing strategy
+
+- unit tests for parsing, sampling, model shape and metrics
+- API contract tests
+- regression test for cold-start behavior
+- deterministic fixture test
+- optional agent/tool tests
+- smoke test before deployment
+- Docker image build in CI
+- dependency/security audit in CI
+
+## Git workflow
+
+```text
+feature/* -> PR -> CI -> code review -> main -> release tag -> Docker image
+```
+
+Never commit secrets or downloaded datasets.
+
+## Production hardening
+
+The project intentionally keeps the core path deterministic and CPU-friendly. Optional services are isolated behind adapters. This means CI does not need Kafka, Qdrant, Ollama or a GPU.
+
+For a portfolio deployment, follow the Stage 7 instructions in `docs/stage7_docker.md`. The Docker Compose stack starts only the API, Prometheus, and Grafana; training and future infrastructure services remain separate.
+
+## Engineering decisions
+
+See `docs/adr/` for:
+- why two-tower retrieval
+- why temporal evaluation
+- why optional infrastructure dependencies
+- why the LLM is constrained to tools
+- why offline and online paths are separated
+
+## Important benchmark warning
+
+The tiny fixture metrics are only smoke-test evidence. Do not present them as model performance. Report MIND-small metrics generated by your own training run.
+
+## Stage 2 — Notebook-to-module conversion
+
+The six completed notebooks are converted into reusable Python modules under `src/personalizerecommender/`. The modules consume the existing `data/`, `artifacts/`, and `models/` outputs; they do not assume `popularity.json`. Notebook 06 derives popularity directly from `data/train_interactions.parquet`.
+
+## Stage 3 — Command-line entry points
+
+Stage 3 adds ten canonical CLI entry points under `scripts/`, one for each Stage 2 module. See `scripts/README.md` and `STAGE3_MANIFEST.json`. Older operational helpers are retained under `scripts/ops/`.
+
+
+## Stage 4 — Automated CLI tests
+
+The ten Stage 3 command-line entry points are tested from `tests/`. The test suite checks every script's `--help` contract and executes each command's core flow with isolated fixtures or stubs. The tests do not require the full MIND-small dataset and do not require FAISS or SentenceTransformers to be installed.
+
+```bash
+PYTHONPATH=src pytest -q
+```
+
+## Stage 5 — FastAPI service
+
+The FastAPI layer serves the artifacts produced by Notebooks 01–06 and the Stage 2 modules. It does not retrain models at request time.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness check; does not load model artifacts |
+| GET | `/ready` | Loads/checks the recommender and reports readiness |
+| GET | `/recommendations/{user_id}` | Personalized recommendations; unknown users use the popularity + exploration fallback |
+| GET | `/users/{user_id}/profile` | User history/profile summary |
+| POST | `/recommendations/cold-start/new-user` | Explicit popularity + exploration recommendations |
+| POST | `/recommendations/cold-start/new-article` | SentenceTransformer content retrieval plus popularity ranking |
+| GET | `/recommendations/similar/{news_id}` | Similar articles from the content index |
+| POST | `/copilot` | Grounded natural-language explanation using recommender evidence |
+| GET | `/metrics` | Prometheus request counts and latency metrics |
+
+The API reads `data/`, `models/`, and `artifacts/` by default. Configure `PERSONALIZERECOMMENDER_DATA_DIR`, `PERSONALIZERECOMMENDER_MODELS_DIR`, and `PERSONALIZERECOMMENDER_ARTIFACTS` if these paths differ in your environment. The Docker image installs the `recommendation` extra so SentenceTransformer/FAISS-backed new-article retrieval is available when the Notebook 06 index artifacts are mounted. Local installations can use `pip install -e ".[recommendation]"` to enable the same path.
+
+## Stage 6 — structured logging and monitoring
+
+The FastAPI service now emits one-line JSON access/error logs to stdout. Every request receives a safe `X-Request-ID` (caller-provided values are validated; otherwise a UUID is generated), and the ID is returned in the response header. Log events include the route template, method, status, duration, and exception details for unexpected failures. Request bodies, user IDs, and secrets are not added to log records.
+
+Prometheus metrics are exposed at `GET /metrics`, including:
+
+- `personalizerecommender_requests_total` — HTTP request counts by route/method/status.
+- `personalizerecommender_request_latency_seconds` — overall API latency histogram.
+- `personalizerecommender_errors_total` — HTTP 4xx/5xx error counts.
+- `personalizerecommender_recommendation_requests_total` — recommendation endpoint volume.
+- `personalizerecommender_recommendation_latency_seconds` — recommendation latency histogram.
+- `personalizerecommender_app_up`, `personalizerecommender_app_ready`, and `personalizerecommender_app_info` — application process/readiness/version.
+
+Start the API, Prometheus, and Grafana from the repository root (the existing `data/`, `models/`, and `artifacts/` directories should be mounted for real recommendations):
+
+```bash
+export GRAFANA_ADMIN_PASSWORD='choose-a-local-password'
+docker compose up --build -d api prometheus grafana
+```
+
+Open the API docs at `http://localhost:8000/docs`, Prometheus at `http://localhost:9090`, and Grafana at `http://localhost:3000`. Grafana automatically provisions the Prometheus datasource and the **PersonalizeRecommender — API & Recommendation Monitoring** dashboard. The Grafana password defaults to `admin` only for local development; override it before exposing the service.
+
+Inspect JSON logs with:
+
+```bash
+docker compose logs -f api
+```
+
+See [`docs/monitoring.md`](docs/monitoring.md) for the metric definitions, dashboard panels, example PromQL, and operational cautions.
+
+## Stage 7 — Dockerized API + Prometheus + Grafana
+
+Stage 7 containerizes the existing FastAPI service and the monitoring stack. Only `api`, `prometheus` and `grafana` are active in the current Compose file. Future services such as MLflow, Kafka, Qdrant, Ollama, LangGraph and the RAG layer are intentionally deferred until their app components are ready.
+
+1. Place the Notebook 01–06 `data/`, `models/` and `artifacts/` folders at the project root.
+2. Copy `.env.example` to `.env` and set a strong `GRAFANA_ADMIN_PASSWORD`.
+3. Validate the mounted artifacts:
+
+```bash
+PYTHONPATH=src python scripts/ops/validate_runtime_artifacts.py \
+  --data-dir data --models-dir models --artifacts-dir artifacts \
+  --require-hnsw --require-content-index
+```
+
+4. Validate and launch Docker Compose:
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+```
+
+5. Verify the real API paths and Prometheus metrics:
+
+```bash
+python scripts/ops/smoke_test_stack.py --data-dir data
+```
+
+See [`docs/stage7_docker.md`](docs/stage7_docker.md) for the complete artifact contract, health checks, dashboard setup, PromQL queries and troubleshooting.

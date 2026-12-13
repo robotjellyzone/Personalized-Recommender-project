@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "models": [
+    "random",
+    "popularity",
+    "tfidf"
+  ],
+  "evaluation_metrics": [
+    "auc",
+    "mrr",
+    "ndcg@5",
+    "ndcg@10",
+    "recall@5",
+    "recall@10"
+  ],
+  "additional_metrics": [
+    "coverage@10",
+    "category_diversity@10"
+  ],
+  "important_design_choice": "Popularity statistics and user profiles are computed from training data only.",
+  "evaluation_unit": "MIND impression-level candidate ranking"
+}

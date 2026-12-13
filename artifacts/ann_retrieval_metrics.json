@@ -1,0 +1,39 @@
+{
+  "experiment": "ann_retrieval",
+  "top_k": 100,
+  "index": {
+    "type": "HNSWFlat",
+    "metric": "inner_product",
+    "M": 32,
+    "efConstruction": 200,
+    "efSearch": 64,
+    "num_items": 21417,
+    "embedding_dimension": 64
+  },
+  "latency_ms": {
+    "brute_force": {
+      "p50": 1.0615999999572523,
+      "p95": 1.8933350012957815
+    },
+    "faiss_hnsw": {
+      "p50": 0.3286500013928162,
+      "p95": 0.7624050011145298
+    }
+  },
+  "speedup": {
+    "p50": 3.230184072594552,
+    "p95": 2.4833716968382813
+  },
+  "recall": {
+    "test_recall_at_100": {
+      "brute_force": 0.0,
+      "faiss_hnsw": 0.0
+    },
+    "ann_vs_exact_recall_at_100": 0.8579
+  },
+  "benchmark": {
+    "latency_users": 1000,
+    "recall_users": 500,
+    "test_users": 500
+  }
+}
