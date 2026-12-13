@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import pandas as pd
+from collections.abc import Iterable
+
 import numpy as np
-
-from typing import Iterable
-
+import pandas as pd
 from sklearn.metrics import roc_auc_score
+
 
 def ranking_metrics(
     labels: Iterable[int],
@@ -33,7 +33,7 @@ def ranking_metrics(
   if positive_positions.size:
     result["mrr"] = float(1.0 / (positive_positions[0] + 1))
 
-  for k in sorted(set(int(x) for x in k_values)):
+  for k in sorted({int(x) for x in k_values}):
     top = y[:k]
     gains = (2 ** top - 1).astype(float)
     discounts = 1.0 / np.log2(np.arange(2, len(top) + 2))
@@ -100,7 +100,7 @@ def retrieval_recall_at_k(
   for user_id, actual in actual_by_user.items():
     if not actual:
       continue
-    retrieved = set(int(x) for x in retrieved_by_user.get(user_id, []))
+    retrieved = {int(x) for x in retrieved_by_user.get(user_id, [])}
     values.append(len(actual & retrieved) / len(actual))
   
   return float(np.mean(values)) if values else 0.0
@@ -114,8 +114,8 @@ def ann_vs_exact_recall(
   values = []
 
   for user_id, exact in exact_by_user.items():
-      exact_set = set(int(x) for x in exact)
-      ann_set = set(int(x) for x in ann_by_user.get(user_id, []))
+      exact_set = {int(x) for x in exact}
+      ann_set = {int(x) for x in ann_by_user.get(user_id, [])}
       if exact_set:
           values.append(len(exact_set & ann_set) / len(exact_set))
   

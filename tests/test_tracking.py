@@ -7,11 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.personalizerecommender.tracking import (
-  flatten_numeric_metrics,
-  flatten_params,
-  log_run
-)
+from src.personalizerecommender.tracking import flatten_numeric_metrics, flatten_params, log_run
+
 
 def test_flatten_metrics_keeps_only_finite_numeric_values():
   metrics = flatten_numeric_metrics(
@@ -23,7 +20,7 @@ def test_flatten_metrics_keeps_only_finite_numeric_values():
     }
   )
 
-  assert metrics == {"ranking.ndcg@10": 0.75, "ranking.recall@100": 0.9}
+  assert metrics == {"ranking.ndcg_at_10": 0.75, "ranking.recall_at_100": 0.9}
 
 def test_flatten_params_stringifies_nested_scalars():
   params = flatten_params({"model": {"dim": 64, "kind": "two-tower"}, "enabled": True})
@@ -71,14 +68,14 @@ def test_log_run_logs_params_metrics_tags_and_existing_artifacts(tmp_path, monke
 
   assert result["tracked"] is True
   assert result["run_id"] == "run-test-123"
-  assert calls["metrics"] == {"retrieval.recall@100": 0.8}
+  assert calls["metrics"] == {"retrieval.recall_at_100": 0.8}
   assert calls["params"] == {"seed": "42"}
   assert calls["tags"] == {"stage": "8"}
   assert calls["artifacts"] == [str(artifact)]
 
 def test_import_saved_notebook_experiments_logs_existing_artifacts(tmp_path, monkeypatch):
-  from contextlib import contextmanager
   import json
+
   import pandas as pd
 
   calls = {"runs": [], "artifacts": []}

@@ -10,6 +10,7 @@ from src.personalizerecommender.config import settings
 from src.personalizerecommender.rag import build_rag_documents
 from src.personalizerecommender.vectorstore import QdrantVectorStore
 
+
 def main() -> None:
   parser = argparse.ArgumentParser(
     description="Index policy Markdown, news metadata and aggregate Kafka events into Qdrant."

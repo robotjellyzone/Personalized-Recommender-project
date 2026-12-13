@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
-import json
 import argparse
+import json
+from pathlib import Path
 
-from src.personalizerecommender.baselines import (
-  evaluate_baselines,
-  load_saved_baseline_artifacts
-)
-
+from src.personalizerecommender.baselines import evaluate_baselines, load_saved_baseline_artifacts
 from src.personalizerecommender.data import load_processed_data
+
 
 def parse_k_values(value: str) -> tuple[int, ...]:
   values = tuple(sorted({int(x.strip()) for x in value.split(",") if x.strip()}))

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
-import json
+
 import pandas as pd
 
 from .model import TwoTowerArtifactModel
+
 
 @dataclass(frozen=True)
 class TwoTowerRunArtifacts:
@@ -56,7 +58,7 @@ def load_two_tower_run(
 def training_history_summary(history_path: str | Path) -> dict[str, float | int]:
   
   df = pd.read_csv(history_path)
-  result: dict[str, float | int] = {"epochs_recorded": int(len(df))}
+  result: dict[str, float | int] = {"epochs_recorded": len(df)}
   
   for column in ("loss", "train_loss", "validation_loss", "val_loss"):
     if column in df.columns and len(df):

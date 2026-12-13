@@ -6,7 +6,7 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -68,7 +68,7 @@ def test_local_dev_server_proxies_api_prefix_to_backend() -> None:
     received: dict[str, str] = {}
 
     class FakeApiHandler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802
+        def do_GET(self):
             received["path"] = self.path
             payload = json.dumps({"status": "ok"}).encode()
             self.send_response(200)

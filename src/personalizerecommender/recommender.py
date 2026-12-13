@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from .ann import BruteForceIndex, FaissIndex
 from .cold_start import ColdStartConfig, ColdStartRecommender
 from .model import TwoTowerArtifactModel
+
 
 class Recommender:
   """

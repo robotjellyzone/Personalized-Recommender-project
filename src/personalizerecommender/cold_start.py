@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Any
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .preprocessing import build_content_text, build_item_popularity
+from .preprocessing import build_item_popularity
+
 
 @dataclass(frozen=True)
 class ColdStartConfig:
@@ -135,7 +136,7 @@ class ColdStartRecommender:
       return []
 
     exploration_k = (
-      max(1, int(round(k * self.config.exploration_ratio)))
+      max(1, round(k * self.config.exploration_ratio))
       if k > 1 and self.config.exploration_ratio > 0
       else 0
     )

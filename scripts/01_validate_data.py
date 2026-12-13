@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.personalizerecommender.data import validate_saved_artifacts
 
+
 def main() -> None:
 
   parser = argparse.ArgumentParser(description="Validate artifact contract...")

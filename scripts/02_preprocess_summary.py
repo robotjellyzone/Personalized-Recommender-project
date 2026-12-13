@@ -11,6 +11,7 @@ from src.personalizerecommender.preprocessing import (
   summarize_interactions,
 )
 
+
 def summary_for_split(df) -> dict[str, object]:
   return summarize_interactions(df).__dict__
 
@@ -48,7 +49,7 @@ def main() -> None:
     },
     "train_history_rows": len(data.train_history),
     "popularity": {
-      "popular_items": int(len(popularity)),
+      "popular_items": len(popularity),
       "top_items": popularity.head(10).to_dict(orient="records"),
     },
   }

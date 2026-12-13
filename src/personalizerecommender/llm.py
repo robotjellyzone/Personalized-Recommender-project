@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+
 class OllamaClient:
   def __init__(
     self,
@@ -27,7 +28,7 @@ class OllamaClient:
       response.raise_for_status()
       payload = response.json()
       return {"available": True, "version": payload.get("version")}
-    except Exception as exc:
+    except (httpx.HTTPError, ValueError) as exc:
       return {"available": False, "error": type(exc).__name__}
 
   def generate_grounded_answer(

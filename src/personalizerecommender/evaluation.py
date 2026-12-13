@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from pathlib import Path
 import json
-import numpy as np
+from pathlib import Path
+
 import pandas as pd
 
-from .metrics import evaluate_impressions, catalog_coverage
+from .metrics import catalog_coverage, evaluate_impressions
 from .model import TwoTowerArtifactModel
+
 
 def _find_score_column(df: pd.DataFrame) -> str | None:
   for name in ("score", "prediction", "probability", "y_score", "logit"):

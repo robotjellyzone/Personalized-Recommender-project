@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.personalizerecommender.recommender import Recommender
 
+
 def main() -> None:
   parser = argparse.ArgumentParser(
     description="Run the unified Personalized recommender from the command line."

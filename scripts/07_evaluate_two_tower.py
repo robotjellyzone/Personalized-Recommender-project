@@ -6,11 +6,12 @@ from pathlib import Path
 
 from src.personalizerecommender.data import load_processed_data
 from src.personalizerecommender.evaluation import (
-    evaluate_saved_two_tower_predictions,
-    evaluate_two_tower_from_embeddings,
-    load_and_compare_two_tower,
+  evaluate_saved_two_tower_predictions,
+  evaluate_two_tower_from_embeddings,
+  load_and_compare_two_tower,
 )
 from src.personalizerecommender.model import TwoTowerArtifactModel
+
 
 def parse_k_values(value: str) -> tuple[int, ...]:
   values = tuple(sorted({int(x.strip()) for x in value.split(",") if x.strip()}))

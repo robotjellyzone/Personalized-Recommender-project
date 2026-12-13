@@ -6,17 +6,17 @@ bodies are never put on Kafka.
 """
 from __future__ import annotations
 
-import os
-import logging
-import json
-import threading
 import hashlib
 import hmac
+import json
+import logging
+import os
+import threading
 import uuid
-
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from .logging_config import get_request_id
 
@@ -32,7 +32,7 @@ DEFAULT_TOPICS = (
   DEAD_LETTER_TOPIC,
 )
 
-_publisher: "KafkaEventPublisher | None" = None
+_publisher: KafkaEventPublisher | None = None
 _publisher_lock = threading.Lock()
 
 def _user_key(user_id: str | None, salt: str | None = None) -> str | None:
@@ -64,16 +64,16 @@ def build_event(
     occurred_at: datetime | None = None
 ) -> dict[str, Any]:
   """Create a privacy-conscious event envelope for Kafka."""
-  timestamp = occurred_at or datetime.now(timezone.utc)
+  timestamp = occurred_at or datetime.now(UTC)
 
   if timestamp.tzinfo is None:
-    timestamp = timestamp.replace(tzinfo=timezone.utc)
+    timestamp = timestamp.replace(tzinfo=UTC)
 
   return {
     "schema_version": 1,
     "event_id": str(uuid.uuid4()),
     "event_type": event_type,
-    "occurred_at": timestamp.astimezone(timezone.utc).isoformat(),
+    "occurred_at": timestamp.astimezone(UTC).isoformat(),
     "request_id": request_id or get_request_id(),
     "user_key": _user_key(user_id),
     "payload": payload,
@@ -142,7 +142,7 @@ class KafkaEventPublisher:
     delivery: dict[str, Any] = {"error": None}
 
     def on_delivery(error, message) -> None:
-      from .monitoring import KAFKA_EVENTS_PUBLISHED, KAFKA_EVENTS_FAILED
+      from .monitoring import KAFKA_EVENTS_FAILED, KAFKA_EVENTS_PUBLISHED
 
       if error is not None:
         delivery["error"] = str(error)
@@ -258,7 +258,7 @@ class KafkaEventConsumer:
 
           event = json.loads(message.value().decode("utf-8"))
           if not isinstance(event, dict):
-            raise ValueError("Kafka event must be a JSON object")
+            raise TypeError("Kafka event must be a JSON object")
           if processor is not None:
             processor(event)
           handler.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
@@ -291,8 +291,6 @@ def events_enabled() -> bool:
 
 def get_publisher() -> KafkaEventPublisher:
   """Return the process-wide producer, initializing it exactly once."""
-  global _publisher
-
   with _publisher_lock:
     if _publisher is None:
       return KafkaEventPublisher()

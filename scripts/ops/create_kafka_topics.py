@@ -6,6 +6,7 @@ import os
 
 from src.personalizerecommender.streaming import DEFAULT_TOPICS
 
+
 def main() -> None:
   parser = argparse.ArgumentParser(description="Create PersonalizeRecommender Kafka topics if missing.")
   parser.add_argument(

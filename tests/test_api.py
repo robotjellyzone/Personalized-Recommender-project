@@ -50,7 +50,7 @@ def client_with_stub(monkeypatch):
 
 
 def test_api_health_readiness_and_recommendation_contract(monkeypatch):
-  api, stub, client = client_with_stub(monkeypatch)
+  _api, stub, client = client_with_stub(monkeypatch)
 
   health = client.get("/health")
   assert health.status_code == 200

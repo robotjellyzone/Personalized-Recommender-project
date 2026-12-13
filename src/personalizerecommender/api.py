@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
-from typing import Any, Literal
-import re
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
@@ -17,6 +17,7 @@ from .config import settings
 from .copilot import answer, close_copilot, copilot_health
 from .logging_config import configure_logging, reset_request_id, set_request_id
 from .monitoring import APP_READY, normalize_route, record_request, render_metrics
+
 # from .observability import LATENCY, REQUESTS, configure_logging, metrics_apps
 from .recommender import Recommender
 from .streaming import (
@@ -24,7 +25,7 @@ from .streaming import (
   USER_INTERACTIONS_TOPIC,
   build_event,
   events_enabled,
-  publish_event
+  publish_event,
 )
 
 configure_logging()
@@ -223,7 +224,7 @@ def _publish_recommendation_event(
         key=event.get("user_key"),
         wait_for_delivery=False,
     )
-  except Exception as exc:  # noqa: BLE001 - analytics side effects must not fail recommendations
+  except Exception as exc:
     logger.exception("recommendation_event_publish_failed", extra={"error_type": type(exc).__name__})
 
 
@@ -375,7 +376,7 @@ def ingest_interaction_event(request: InteractionEventRequest) -> dict[str, Any]
       timeout = 5.0,
     )
 
-  except Exception as exc:  # noqa: BLE001 - ingestion must not acknowledge unpersisted events
+  except Exception as exc:
     logger.exception("interaction_event_publish_failed", extra={"error_type": type(exc).__name__})
     raise HTTPException(
       status_code=503,

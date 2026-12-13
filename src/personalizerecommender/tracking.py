@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+
 
 def _flatten_scalars(values: dict[str, Any], prefix: str = "") -> dict[str, Any]:
   flattened: dict[str, Any] = {}
@@ -151,7 +153,7 @@ def log_saved_notebook_experiments(
       continue
     payload = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-      raise ValueError(f"Expected a JSON object in {path}")
+      raise TypeError(f"Expected a JSON object in {path}")
     runs.append(
       log_run(
         metrics=payload,
@@ -188,7 +190,7 @@ def log_saved_notebook_experiments(
           if pd.api.types.is_numeric_dtype(history_df[column])
           and pd.notna(final[column])
         }
-        metrics["epochs_recorded"] = int(len(history_df))
+        metrics["epochs_recorded"] = len(history_df)
 
     files: list[Path] = [path for path in (history, metadata, predictions) if path.exists()]
     if include_checkpoint and checkpoint.exists():

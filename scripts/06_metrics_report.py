@@ -4,8 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from src.personalizerecommender.baselines import load_saved_baseline_artifacts
 from src.personalizerecommender.train import training_history_summary
+
 
 def read_json(path: Path) -> dict:
   if not path.exists():
@@ -16,7 +16,7 @@ def read_json(path: Path) -> dict:
 def _count_rows(path: Path) -> int:
   import pandas as pd
 
-  return int(len(pd.read_parquet(path, columns=["impression_id"])))
+  return len(pd.read_parquet(path, columns=["impression_id"]))
 
 
 def main() -> None:

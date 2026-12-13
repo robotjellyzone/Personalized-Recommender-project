@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -19,7 +19,7 @@ def _read_json(path: Path) -> dict[str, Any]:
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid JSON in {path}: {exc}") from exc
     if not isinstance(value, dict):
-        raise ValueError(f"Expected a JSON object in {path}")
+        raise TypeError(f"Expected a JSON object in {path}")
     return value
 
 
@@ -89,7 +89,7 @@ def validate_artifacts(
             + ", ".join(sorted(missing_columns))
         )
     news_ids = set(news["news_id"].astype(str))
-    item_ids = set(str(key) for key in items)
+    item_ids = {str(key) for key in items}
     if news_ids != item_ids:
         raise ValueError(
             "news.parquet news_id values and item_to_idx.json keys do not match"
@@ -175,8 +175,8 @@ def validate_artifacts(
         "artifacts_dir": str(artifacts_dir.resolve()),
         "users": len(users),
         "items": len(items),
-        "news_rows": int(len(news)),
-        "training_interaction_rows": int(len(train)),
+        "news_rows": len(news),
+        "training_interaction_rows": len(train),
         "positive_training_interactions": int((train["label"] == 1).sum()),
         "embedding_dimension": int(item_embeddings.shape[1]),
         "retrieval_index": chosen_index.name,
@@ -203,7 +203,7 @@ def main() -> int:
             require_content_index=args.require_content_index,
             require_hnsw=args.require_hnsw,
         )
-    except Exception as exc:  # CLI boundary: produce a concise diagnostic.
+    except (ImportError, OSError, RuntimeError, TypeError, ValueError) as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, indent=2))
         return 1
 

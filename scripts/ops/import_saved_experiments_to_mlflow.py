@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.personalizerecommender.tracking import log_saved_notebook_experiments
 
+
 def main() -> None:
 
   parser = argparse.ArgumentParser(

@@ -26,7 +26,7 @@ def build_graph(recommender, vector_store, llm_client, *, top_k: int = 5):
   """
 
   try:
-    from langgraph.graph import START, END ,StateGraph
+    from langgraph.graph import END, START, StateGraph
   except ImportError as exc:
     raise RuntimeError(
       "LangGraph is unavailable. Install `pip install -e '.[llm]'`."
@@ -60,7 +60,7 @@ def build_graph(recommender, vector_store, llm_client, *, top_k: int = 5):
       ]
 
       return {"retrieved_documents": docs, "sources": sources}
-    except Exception as exc: # RAG is optional; callers receive a safe fallback.
+    except Exception as exc:  # noqa: BLE001 - optional RAG failures use the evidence fallback.
       logger.warning(
         "rag_retrieval_failed",
         extra={"error_type": type(exc).__name__},

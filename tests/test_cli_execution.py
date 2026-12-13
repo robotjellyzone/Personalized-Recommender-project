@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
@@ -119,10 +120,10 @@ def test_cli_04_inspect_model(monkeypatch, tmp_path):
   class FakeModel:
     user_embeddings = np.ones((2, 4), dtype=np.float32)
     item_embeddings = np.ones((3, 4), dtype=np.float32)
-    user_to_idx = {"u1": 0, "u2": 1}
-    item_to_idx = {"n1": 0, "n2": 1, "n3": 2}
+    user_to_idx: ClassVar[dict[str, int]] = {"u1": 0, "u2": 1}
+    item_to_idx: ClassVar[dict[str, int]] = {"n1": 0, "n2": 1, "n3": 2}
     embedding_dimension = 4
-    metadata = {"version": "test"}
+    metadata: ClassVar[dict[str, str]] = {"version": "test"}
 
     def score_user(self, user_id):
       assert user_id == "u1"

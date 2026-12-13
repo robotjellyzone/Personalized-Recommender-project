@@ -6,11 +6,11 @@ aggregate event summaries. User-level event identifiers are never indexed.
 
 from __future__ import annotations
 
-from typing import Any
 import logging
 import time
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
@@ -241,8 +241,9 @@ class QdrantVectorStore:
     if limit < 1 or limit > 100:
       raise ValueError("limit must be between 1 and 100")
     
-    from .monitoring import RAG_RETRIEVAL_LATENCY, RAG_RETRIEVAL_TOTAL
     import time
+
+    from .monitoring import RAG_RETRIEVAL_LATENCY, RAG_RETRIEVAL_TOTAL
 
     started = time.perf_counter()
     status = "error"
@@ -291,7 +292,11 @@ class QdrantVectorStore:
     try:
       self.client.get_collections()
       return True
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 - health maps any Qdrant client failure to unavailable.
+      logger.debug(
+        "qdrant_health_check_failed",
+        extra={"error_type": type(exc).__name__},
+      )
       return False
 
   def close(self) -> None:

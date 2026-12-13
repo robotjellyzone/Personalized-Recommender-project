@@ -14,6 +14,7 @@ from src.personalizerecommender.streaming import (
   events_enabled,
 )
 
+
 def test_build_event_hashes_user_and_does_not_include_raw_user_id(monkeypatch):
   monkeypatch.setenv("EVENT_USER_HASH_SALT", "test-secret")
   event = build_event(
@@ -127,7 +128,6 @@ def test_consumer_writes_event_before_committing_offset(tmp_path, monkeypatch):
 
     def commit(self, message=None, asynchronous=True):
       self.commits += 1
-      return None
 
     def close(self):
       self.closed = True

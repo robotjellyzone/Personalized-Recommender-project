@@ -10,9 +10,8 @@ import json
 import logging
 import os
 import sys
-import time
 from contextvars import ContextVar, Token
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 SERVICE_NAME = "personalizerecommender-api"
@@ -50,7 +49,7 @@ class JsonFormatter(logging.Formatter):
   """Format log records as one JSON object per line."""
 
   def format(self, record: logging.LogRecord) -> str:
-    timestamp = datetime.fromtimestamp(record.created, tz=timezone.utc)
+    timestamp = datetime.fromtimestamp(record.created, tz=UTC)
     payload: dict[str, Any] = {
       "timestamp": timestamp.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
       "level": record.levelname,

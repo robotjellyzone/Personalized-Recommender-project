@@ -1,13 +1,12 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from pathlib import Path
-import time
 
 import numpy as np
-import json
 
-from .metrics import ann_vs_exact_recall, latency_summary, retrieval_recall_at_k
+from .metrics import ann_vs_exact_recall, latency_summary
 
 
 class BruteForceIndex:

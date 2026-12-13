@@ -9,6 +9,7 @@ from src.personalizerecommender.streaming import (
   build_event,
 )
 
+
 def main() -> None:
 
   parser = argparse.ArgumentParser(description="Publish a synthetic event to Kafka for testing.")

@@ -6,9 +6,10 @@ import os
 
 from src.personalizerecommender.streaming import (
   RECOMMENDATION_EVENTS_TOPIC,
-  KafkaEventConsumer,
   USER_INTERACTIONS_TOPIC,
+  KafkaEventConsumer,
 )
+
 
 def main() -> None:
   parser = argparse.ArgumentParser(

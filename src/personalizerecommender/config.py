@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
+
 
 def _optional_path(name: str, fallback_name: str | None = None) -> str | None:
   value = os.getenv(name, "").strip()

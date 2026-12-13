@@ -8,6 +8,7 @@ import pandas as pd
 
 from src.personalizerecommender.cold_start import ColdStartConfig, ColdStartRecommender
 
+
 def main() -> None:
   parser = argparse.ArgumentParser(
     description="Run Notebook 06 cold-start strategies from the saved data/index artifacts."

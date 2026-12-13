@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import json
 from collections import Counter
 from pathlib import Path
-import json
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 from .metrics import evaluate_impressions
+
 
 def popularity_scores(
     train_interactions: pd.DataFrame, 

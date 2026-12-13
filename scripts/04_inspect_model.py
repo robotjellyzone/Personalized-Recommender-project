@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.personalizerecommender.model import TwoTowerArtifactModel
 
+
 def main() -> None:
   parser = argparse.ArgumentParser(
       description="Inspect the saved Notebook 04 two-tower inference artifacts."

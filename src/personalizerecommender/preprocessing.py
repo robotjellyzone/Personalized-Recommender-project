@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import numpy as np
 import pandas as pd
+
 
 @dataclass(frozen=True)
 class InteractionSummary:
@@ -33,7 +33,7 @@ def summarize_interactions(df: pd.DataFrame) -> InteractionSummary:
   df = canonicalize_interactions(df)
   positives = int(df['label'].eq(1).sum())
   return InteractionSummary(
-    rows = int(len(df)),
+    rows = len(df),
     users=int(df["user_idx"].nunique()),
     items=int(df["item_idx"].nunique()),
     positives=positives,

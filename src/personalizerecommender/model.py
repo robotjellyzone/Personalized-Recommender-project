@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
-
+import json
 from dataclasses import dataclass
 from pathlib import Path
-import json
+
+import numpy as np
+
 
 @dataclass
 class TwoTowerArtifactModel:
@@ -18,7 +18,7 @@ class TwoTowerArtifactModel:
   metadata: dict
 
   @classmethod
-  def load(cls, models_dir: str | Path, data_dir: str | Path) -> "TwoTowerArtifactModel":
+  def load(cls, models_dir: str | Path, data_dir: str | Path) -> TwoTowerArtifactModel:
     models = Path(models_dir)
     data = Path(data_dir)
 

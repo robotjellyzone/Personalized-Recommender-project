@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -176,7 +176,7 @@ def main() -> int:
             article_title=args.article_title,
             article_category=args.article_category,
         )
-    except Exception as exc:  # CLI boundary
+    except (AssertionError, OSError, RuntimeError, TypeError, ValueError) as exc:
         print(json.dumps({"status": "failed", "error": str(exc)}, indent=2))
         return 1
 

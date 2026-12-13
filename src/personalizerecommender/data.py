@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
-import json
 
 import numpy as np
 import pandas as pd
@@ -65,7 +65,7 @@ def _read_json(path: Path) -> dict:
       raise FileNotFoundError(path)
   payload = json.loads(path.read_text(encoding="utf-8"))
   if not isinstance(payload, dict):
-      raise ValueError(f"Expected JSON object in {path}")
+      raise TypeError(f"Expected JSON object in {path}")
   return payload
 
 
@@ -195,8 +195,8 @@ def validate_saved_artifacts(
       "n_users": len(data.user_to_idx),
       "n_items": len(data.item_to_idx),
       "embedding_dimension": int(item_embeddings.shape[1]),
-      "train_rows": int(len(data.train_interactions)),
-      "validation_rows": int(len(data.validation_interactions)),
-      "test_rows": int(len(data.test_interactions)),
+      "train_rows": len(data.train_interactions),
+      "validation_rows": len(data.validation_interactions),
+      "test_rows": len(data.test_interactions),
       "artifact_contract": "ok",
   }

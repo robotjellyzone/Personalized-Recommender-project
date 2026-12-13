@@ -6,8 +6,9 @@ import json
 import logging
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import pandas as pd
 
@@ -202,7 +203,7 @@ def load_event_aggregate_document(
         news_ids = list(raw_news_ids)
         if single_news_id:
           news_ids.append(single_news_id)
-        for raw_news_id in set(_clean_value(item) for item in news_ids):
+        for raw_news_id in {_clean_value(item) for item in news_ids}:
           category = category_by_news.get(raw_news_id)
           if category:
             counts[category][event_type] += 1

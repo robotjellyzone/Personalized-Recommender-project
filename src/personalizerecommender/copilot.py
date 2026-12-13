@@ -1,6 +1,7 @@
 """Recommendation copilot with deterministic fallback and optional Qdrant RAG."""
 
 from __future__ import annotations
+
 import logging
 import threading
 from typing import Any
@@ -211,15 +212,24 @@ def copilot_health() -> dict[str, Any]:
   try:
     qdrant_ok = store.health()
     ollama_status = ollama.health()
-    try:
-      document_count = store.count() if qdrant_ok else 0
-    except Exception:
-      document_count = 0
+    document_count: int | None = 0
+    document_count_error: str | None = None
+    if qdrant_ok:
+      try:
+        document_count = store.count()
+      except Exception as exc:  # noqa: BLE001 - health reports optional Qdrant failures.
+        logger.warning(
+          "qdrant_document_count_failed",
+          extra={"error_type": type(exc).__name__},
+        )
+        document_count = None
+        document_count_error = type(exc).__name__
     return {
       "rag_enabled": True,
       "qdrant_available": qdrant_ok,
       "qdrant_collection": settings.qdrant_collection,
       "qdrant_document_count": document_count,
+      "qdrant_document_count_error": document_count_error,
       "ollama": ollama_status,
       "ollama_model": settings.ollama_model,
     }
