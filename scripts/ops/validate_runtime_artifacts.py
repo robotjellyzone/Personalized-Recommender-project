@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Preflight the saved Notebook 01-06 artifacts required by the API container."""
 
 from __future__ import annotations

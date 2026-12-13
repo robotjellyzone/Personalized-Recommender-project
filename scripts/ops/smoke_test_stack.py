@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Exercise the running Docker API using the mounted, saved Notebook artifacts."""
 
 from __future__ import annotations
