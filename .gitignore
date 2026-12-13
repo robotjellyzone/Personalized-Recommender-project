@@ -25,6 +25,8 @@ models/
 artifacts/mind-small/
 artifacts/production/
 data/mind-small/
+/data/MINDsmall_train/
+/data/MINDsmall_dev/
 data/processed/
 
 # Local runtime files
