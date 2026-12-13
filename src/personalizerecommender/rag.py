@@ -204,9 +204,9 @@ def load_event_aggregate_document(
         if single_news_id:
           news_ids.append(single_news_id)
         for raw_news_id in {_clean_value(item) for item in news_ids}:
-          category = category_by_news.get(raw_news_id)
-          if category:
-            counts[category][event_type] += 1
+          matched_category = category_by_news.get(raw_news_id)
+          if matched_category:
+            counts[matched_category][event_type] += 1
 
   documents: list[dict[str, Any]] = []
   for category, event_counts in sorted(counts.items()):

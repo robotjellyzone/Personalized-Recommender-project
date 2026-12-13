@@ -251,12 +251,16 @@ class KafkaEventConsumer:
           message = self._consumer.poll(poll_timeout)
           if message is None:
             continue
-          if message.error():
-            if message.error().code() == KafkaError._PARTITION_EOF:
+          message_error = message.error()
+          if message_error is not None:
+            if message_error.code() == KafkaError._PARTITION_EOF:
               continue
-            raise RuntimeError(f"Kafka consume error: {message.error()}")
+            raise RuntimeError(f"Kafka consume error: {message_error}")
 
-          event = json.loads(message.value().decode("utf-8"))
+          message_value = message.value()
+          if message_value is None:
+            raise ValueError("Kafka message has no value")
+          event = json.loads(message_value.decode("utf-8"))
           if not isinstance(event, dict):
             raise TypeError("Kafka event must be a JSON object")
           if processor is not None:

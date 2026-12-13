@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class AgentState(TypedDict, total=False):
   user_id: str
   question: str
-  profile: str
+  profile: dict[str, Any]
   recommendations: list[dict[str, Any]]
   retrieved_documents: list[dict[str, Any]]
   retrieval_error: str

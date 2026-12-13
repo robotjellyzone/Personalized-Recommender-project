@@ -58,27 +58,28 @@ class Recommender:
 
     required_faiss = self.models_path / "faiss" / "items_hnsw_ip.faiss"
     flat_faiss = self.models_path / "faiss" / "items_flat_ip.faiss"
-    self._retrieval = None
+    retrieval: FaissIndex | BruteForceIndex | None = None
     self._retrieval_mode = "brute_force"
 
     ids = [self.idx_to_item[i] for i in range(len(self.idx_to_item))]
 
     try:
       if required_faiss.exists():
-          self._retrieval = FaissIndex(required_faiss, ids=ids)
+          retrieval = FaissIndex(required_faiss, ids=ids)
           self._retrieval_mode = "faiss_hnsw"
       elif flat_faiss.exists():
-          self._retrieval = FaissIndex(flat_faiss, ids=ids)
+          retrieval = FaissIndex(flat_faiss, ids=ids)
           self._retrieval_mode = "faiss_flat"
     except RuntimeError:
       # FAISS is optional at import time; fall back to exact NumPy search.
-      self._retrieval = None
+      retrieval = None
 
-    if self._retrieval is None:
-      self._retrieval = BruteForceIndex(
+    if retrieval is None:
+      retrieval = BruteForceIndex(
           self.model.item_embeddings,
           ids=ids,
       )
+    self._retrieval: FaissIndex | BruteForceIndex = retrieval
 
     train_interactions = pd.read_parquet(self.data_path / "processed/train_interactions.parquet")
 

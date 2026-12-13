@@ -60,8 +60,8 @@ def evaluate_baselines(
         random,
         k_values=k_values,
     )
-    
-    return outputs
+
+  return outputs
 
 
 def load_saved_baseline_artifacts(artifacts_dir: str | Path) -> dict[str, object]:

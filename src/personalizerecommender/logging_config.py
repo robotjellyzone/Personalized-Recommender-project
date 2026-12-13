@@ -91,7 +91,7 @@ def configure_logging(level: str | None = None) -> logging.Logger:
   handler unless explicitly configured otherwise.
   """
   root = logging.getLogger()
-  log_level = (level or os.getenv("LOG_LEVEL", "INFO")).upper()
+  log_level = (level or os.getenv("LOG_LEVEL") or "INFO").upper()
   root.setLevel(getattr(logging, log_level, logging.INFO))
 
   existing = [

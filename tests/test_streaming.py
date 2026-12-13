@@ -148,3 +148,40 @@ def test_consumer_writes_event_before_committing_offset(tmp_path, monkeypatch):
   assert json.loads(output.read_text(encoding="utf-8").strip())["event_id"] == "e-1"
   assert consumer._consumer.commits == 1
   assert consumer._consumer.closed is True
+
+
+def test_consumer_rejects_message_without_value(tmp_path, monkeypatch):
+  class FakeMessage:
+    def error(self):
+      return None
+
+    def value(self):
+      return None
+
+  class FakeConsumer:
+    def __init__(self, config):
+      self.message = FakeMessage()
+
+    def subscribe(self, topics):
+      pass
+
+    def poll(self, timeout):
+      return self.message
+
+    def close(self):
+      pass
+
+  class FakeKafkaError:
+    _PARTITION_EOF = -191
+
+  fake_module = SimpleNamespace(Consumer=FakeConsumer, KafkaError=FakeKafkaError)
+  monkeypatch.setitem(sys.modules, "confluent_kafka", fake_module)
+  from src.personalizerecommender.streaming import KafkaEventConsumer
+
+  consumer = KafkaEventConsumer(bootstrap_servers="localhost:9092")
+  with pytest.raises(ValueError, match="Kafka message has no value"):
+    consumer.consume_to_jsonl(
+      topic="user-interactions",
+      output_path=tmp_path / "events.jsonl",
+      max_messages=1,
+    )

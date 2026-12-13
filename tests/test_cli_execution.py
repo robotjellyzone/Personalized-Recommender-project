@@ -11,6 +11,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.personalizerecommender.baselines import evaluate_baselines
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 
@@ -113,6 +115,39 @@ def test_cli_03_evaluate_baselines(monkeypatch, tmp_path):
   assert payload["k_values"] == [3, 5]
   assert payload["recomputed"]["test"]["auc"] == 0.7
   assert payload["saved"]["saved"] is True
+
+
+def test_evaluate_baselines_returns_metrics_for_both_splits():
+  train = pd.DataFrame(
+    {
+      "news_id": ["n1", "n2"],
+      "label": [1, 0],
+      "impression_id": ["train-1", "train-1"],
+    }
+  )
+  validation = pd.DataFrame(
+    {
+      "news_id": ["n1", "n2"],
+      "label": [1, 0],
+      "impression_id": ["validation-1", "validation-1"],
+    }
+  )
+  test = pd.DataFrame(
+    {
+      "news_id": ["n1", "n2"],
+      "label": [1, 0],
+      "impression_id": ["test-1", "test-1"],
+    }
+  )
+
+  results = evaluate_baselines(train, validation, test, k_values=(1,))
+
+  assert set(results) == {
+    "popularity_validation",
+    "random_validation",
+    "popularity_test",
+    "random_test",
+  }
 
 def test_cli_04_inspect_model(monkeypatch, tmp_path):
   cli = load_cli("04_inspect_model.py")

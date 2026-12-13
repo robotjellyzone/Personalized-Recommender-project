@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 import numpy as np
 import pandas as pd
@@ -107,8 +107,8 @@ def retrieval_recall_at_k(
 
 
 def ann_vs_exact_recall(
-    exact_by_user: dict[int, Iterable[int]],
-    ann_by_user: dict[int, Iterable[int]],
+    exact_by_user: Mapping[int, Iterable[int]],
+    ann_by_user: Mapping[int, Iterable[int]],
 ) -> float:
   
   values = []
