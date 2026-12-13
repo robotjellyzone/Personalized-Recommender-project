@@ -1,5 +1,12 @@
 # PersonalizeRecommender
 
+[![CI](https://github.com/robotjellyzone/Personalized-Recommender-project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/robotjellyzone/Personalized-Recommender-project/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-F7DF1E?logo=javascript&logoColor=black)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-model-EE4C2C?logo=pytorch&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
 A local-first, end-to-end personalized article recommendation platform. It combines an offline two-tower recommendation pipeline with a FastAPI serving layer, a browser frontend, cold-start retrieval, optional Kafka event streaming, an evidence-grounded RAG copilot, and monitoring.
 
 This is an independent portfolio project inspired by publicly described recommendation-system patterns. It is not Netflix's, Meta's, or Uber's implementation and makes no claim to their scale or performance.
