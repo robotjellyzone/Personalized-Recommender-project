@@ -68,7 +68,7 @@ jobs:
         run: pip install pip-audit
 
       - name: Dependency vulnerability audit
-        run: pip-audit
+        run: pip-audit --skip-editable
 
   container-build-and-airflow-dag-validation:
     name: Build images and validate Airflow DAG
