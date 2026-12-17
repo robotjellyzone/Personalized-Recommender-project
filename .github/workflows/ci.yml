@@ -110,4 +110,4 @@ jobs:
             -e AIRFLOW__CORE__EXECUTOR=SequentialExecutor \
             -e AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////tmp/airflow.db \
             personalizerecommender/airflow:ci \
-            -c 'from airflow.models.dagbag import DagBag; bag = DagBag("/opt/airflow/dags", include_examples=False); assert not bag.import_errors, bag.import_errors; assert "personalizerecommender_daily_artifact_quality" in bag.dags; print("Airflow DAG parsed successfully")'
+            -c 'from airflow.dag_processing.dagbag import DagBag; bag = DagBag("/opt/airflow/dags"); assert not bag.import_errors, bag.import_errors; assert "personalizerecommender_daily_artifact_quality" in bag.dags; print("Airflow DAG parsed successfully")'
