@@ -27,6 +27,10 @@ COPY src ./src
 COPY scripts ./scripts
 COPY docs ./docs
 RUN python -m pip install --upgrade pip \
+    && python -m pip install \
+        --index-url https://download.pytorch.org/whl/cpu \
+        --extra-index-url https://pypi.org/simple \
+        "torch>=2.2,<3" \
     && python -m pip install ".[recommendation]" \
     && groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --create-home --home-dir /home/app app \

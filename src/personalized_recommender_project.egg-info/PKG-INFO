@@ -19,7 +19,6 @@ Requires-Dist: langgraph<2,>=1.3.4
 Requires-Dist: qdrant-client>=1.20.0
 Requires-Dist: ollama>=0.6.3
 Requires-Dist: sentence-transformers>=5.7.0
-Requires-Dist: apache-airflow==3.4.0
 Provides-Extra: llm
 Requires-Dist: langgraph<2,>=1.3.4; extra == "llm"
 Requires-Dist: langchain-core<2,>=1.4.7; extra == "llm"
@@ -240,6 +239,9 @@ pip install -e ".[llm]"             # RAG and local LLM integration
 pip install -e ".[streaming]"       # Kafka Python client
 pip install -e ".[tracking]"        # MLflow client
 ```
+
+Airflow dependencies are installed separately in the constrained image under
+`docker/airflow`; they are not required by the API or Python package.
 
 Run the backend tests and frontend API-client tests:
 

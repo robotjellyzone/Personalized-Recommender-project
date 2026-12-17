@@ -196,6 +196,9 @@ pip install -e ".[streaming]"       # Kafka Python client
 pip install -e ".[tracking]"        # MLflow client
 ```
 
+Airflow dependencies are installed separately in the constrained image under
+`docker/airflow`; they are not required by the API or Python package.
+
 Run the backend tests and frontend API-client tests:
 
 ```bash
