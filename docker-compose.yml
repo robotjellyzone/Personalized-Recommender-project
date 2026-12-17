@@ -90,11 +90,11 @@ services:
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}
-      KAFKA_EVENTS_ENABLED: ${KAFKA_EVENTS_ENABLED:-true}
+      KAFKA_EVENTS_ENABLED: ${KAFKA_EVENTS_ENABLED:-false}
       EVENT_USER_HASH_SALT: ${EVENT_USER_HASH_SALT:?Set EVENT_USER_HASH_SALT in .env}
     volumes:
       - type: bind
-        source: ${DATA_SOURCE_DIR:-./data}
+        source: ${DATA_DIR:-./data}
         target: /app/data
         read_only: true
       - type: bind

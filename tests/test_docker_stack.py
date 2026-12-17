@@ -8,9 +8,24 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_compose_contains_only_stage7_container_services():
+def test_compose_contains_application_and_integrations():
   compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-  assert set(compose["services"]) == {"api", "prometheus", "grafana"}
+  services = compose["services"]
+  assert {
+      "api",
+      "web",
+      "prometheus",
+      "grafana",
+      "mlflow",
+      "mlflow-db",
+      "kafka",
+      "kafka-init",
+      "qdrant",
+      "ollama",
+  } <= set(services)
+  assert services["airflow-api-server"]["profiles"] == ["orchestration"]
+  assert services["rag-ingest"]["profiles"] == ["tools"]
+  assert services["kafka-interactions-consumer"]["profiles"] == ["workers"]
 
 def test_api_mounts_saved_notebook_artifacts_read_only():
   compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
@@ -24,9 +39,9 @@ def test_api_mounts_saved_notebook_artifacts_read_only():
   assert mounts["/app/models"]["source"] == "${MODELS_DIR:-./models}"
   assert mounts["/app/artifacts"]["source"] == "${ARTIFACTS_DIR:-./artifacts}"
   assert all(mount.get("read_only") is True for mount in mounts.values())
-  assert api["environment"]["PERSONALIZERECOMMENDER_DATA_DIR"] == "/app/data"
-  assert api["environment"]["PERSONALIZERECOMMENDER_MODELS_DIR"] == "/app/models"
-  assert api["environment"]["PERSONALIZERECOMMENDER_ARTIFACTS"] == "/app/artifacts"
+  assert api["environment"]["DATA_DIR"] == "/app/data"
+  assert api["environment"]["MODELS_DIR"] == "/app/models"
+  assert api["environment"]["ARTIFACTS"] == "/app/artifacts"
 
 
 def test_api_is_hardened_and_readiness_is_container_healthcheck():
@@ -36,7 +51,7 @@ def test_api_is_hardened_and_readiness_is_container_healthcheck():
   assert api["init"] is True
   assert "ALL" in api["cap_drop"]
   assert "no-new-privileges:true" in api["security_opt"]
-  assert "/health" in " ".join(api["healthcheck"]["test"])
+  assert "/ready" in " ".join(api["healthcheck"]["test"])
 
 
 def test_prometheus_scrapes_api_container_on_internal_network():
@@ -83,11 +98,11 @@ def test_runtime_data_is_excluded_from_image_build_context():
       assert entry in dockerignore
 
 
-def test_stage8_and_stage9_services_are_not_containerized_yet():
+def test_integrations_are_containerized_and_airflow_is_opt_in():
   compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-  assert "mlflow" not in compose["services"]
-  assert "kafka" not in compose["services"]
-  assert not (ROOT / "Dockerfile.mlflow").exists()
+  assert "mlflow" in compose["services"]
+  assert "kafka" in compose["services"]
+  assert compose["services"]["airflow-db"]["profiles"] == ["orchestration"]
 
 
 def test_api_startup_is_not_blocked_by_optional_kafka():
