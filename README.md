@@ -7,6 +7,10 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-model-EE4C2C?logo=pytorch&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
+---
+
+![UI Screenshot](image.png)
+
 A local-first, end-to-end personalized article recommendation platform. It combines an offline two-tower recommendation pipeline with a FastAPI serving layer, a browser frontend, cold-start retrieval, optional Kafka event streaming, an evidence-grounded RAG copilot, and monitoring.
 
 This is an independent portfolio project inspired by publicly described recommendation-system patterns. It is not Netflix's, Meta's, or Uber's implementation and makes no claim to their scale or performance.
