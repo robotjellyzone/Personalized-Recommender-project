@@ -42,8 +42,11 @@ Sources:
 
 Core recommendation serving does not retrain models at request time. Kafka, Qdrant, Ollama, MLflow, and Airflow are separate integrations; the core recommendation path uses the saved data and model artifacts.
 
+## DEMO:
+---
+![Demo](demo.gif)
 
-
+---
 ## Architecture
 
 ```text
@@ -315,7 +318,7 @@ PYTHONPATH=src python scripts/10_recommend.py \
   --new-article '{"title":"Open source AI models","category":"technology"}' --k 10
 ```
 
-New-article and similar-item retrieval require the cold-start Sentence Transformer model and content FAISS artifacts.
+New-article and similar-item retrieval require the cold-start Sentence Transformer model and content FAISS artifacts. The first article-studio request in each API process loads the recommender and model, so it can be much slower than later requests. Docker Compose keeps downloaded model files in the `hf-cache` volume, but the model must still be loaded into memory after an API restart.
 
 ## Run the API
 
@@ -470,7 +473,7 @@ docker compose --profile workers up -d \
 
 Set `KAFKA_EVENTS_ENABLED=true` in `.env` to enable API event publishing. Interaction events are acknowledged only after Kafka confirms delivery; recommendation analytics are best-effort and do not block recommendation responses. User IDs are pseudonymized with HMAC-SHA-256 using `EVENT_USER_HASH_SALT`; raw user IDs are not included in Kafka event envelopes.
 
-Local sink files are written under the `event-data` volume. For host-side scripts, the default Compose Kafka listener is `localhost:29092`.
+Local sink files are written under the `event-data` volume. Compose services connect to Kafka at `kafka:9092`; host-side scripts use the published listener at `localhost:29092`.
 
 ### RAG copilot
 

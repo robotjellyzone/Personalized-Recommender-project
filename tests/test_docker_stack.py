@@ -20,6 +20,7 @@ def test_compose_contains_application_and_integrations():
       "mlflow-db",
       "kafka",
       "kafka-init",
+      "event-data-init",
       "qdrant",
       "ollama",
   } <= set(services)
@@ -86,10 +87,23 @@ def test_grafana_dashboard_is_valid_and_has_panels():
 def test_dockerfile_installs_recommendation_extra_and_uses_non_root_user():
   dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
   assert 'python:3.11-slim' in dockerfile
-  assert '.[recommendation]' in dockerfile
-  assert '.[recommendation,streaming]' not in dockerfile
+  assert '.[recommendation,streaming]' in dockerfile
   assert 'USER 10001:10001' in dockerfile
   assert '"personalizerecommender.api:app"' in dockerfile and '"uvicorn"' in dockerfile
+
+
+def test_kafka_workers_initialize_the_event_volume_and_skip_http_healthchecks():
+  compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+  services = compose["services"]
+  initializer = services["event-data-init"]
+  assert initializer["profiles"] == ["workers"]
+  assert initializer["user"] == "0:0"
+  for worker in ("kafka-interactions-consumer", "kafka-recommendations-consumer"):
+      assert (
+          services[worker]["depends_on"]["event-data-init"]["condition"]
+          == "service_completed_successfully"
+      )
+      assert services[worker]["healthcheck"]["disable"] is True
 
 
 def test_runtime_data_is_excluded_from_image_build_context():
@@ -111,4 +125,4 @@ def test_api_startup_is_not_blocked_by_optional_kafka():
   # Recommendation serving remains available with Kafka disabled/not installed.
   assert "depends_on" not in api
   assert api["environment"]["KAFKA_EVENTS_ENABLED"] == "${KAFKA_EVENTS_ENABLED:-false}"
-  assert api["environment"]["KAFKA_BOOTSTRAP_SERVERS"] == "${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}"
+  assert api["environment"]["KAFKA_BOOTSTRAP_SERVERS"] == "${KAFKA_BOOTSTRAP_SERVERS_API:-kafka:9092}"
