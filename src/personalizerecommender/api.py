@@ -17,7 +17,6 @@ from .config import settings
 from .copilot import answer, close_copilot, copilot_health
 from .logging_config import configure_logging, reset_request_id, set_request_id
 from .monitoring import APP_READY, normalize_route, record_request, render_metrics
-from .tracing import set_trace_outputs, trace_api_model_call
 
 # from .observability import LATENCY, REQUESTS, configure_logging, metrics_apps
 from .recommender import Recommender
@@ -28,6 +27,7 @@ from .streaming import (
   events_enabled,
   publish_event,
 )
+from .tracing import set_trace_outputs, trace_api_model_call
 
 configure_logging()
 logger = logging.getLogger(__name__)
