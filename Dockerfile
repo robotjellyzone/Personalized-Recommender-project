@@ -31,7 +31,7 @@ RUN python -m pip install --upgrade pip \
         --index-url https://download.pytorch.org/whl/cpu \
         --extra-index-url https://pypi.org/simple \
         "torch>=2.2,<3" \
-    && python -m pip install ".[recommendation,streaming]" \
+    && python -m pip install ".[recommendation,streaming,tracking]" \
     && groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --create-home --home-dir /home/app app \
     && mkdir -p /app/data /app/models /app/artifacts /home/app/.cache/huggingface \

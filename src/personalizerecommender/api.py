@@ -17,6 +17,7 @@ from .config import settings
 from .copilot import answer, close_copilot, copilot_health
 from .logging_config import configure_logging, reset_request_id, set_request_id
 from .monitoring import APP_READY, normalize_route, record_request, render_metrics
+from .tracing import set_trace_outputs, trace_api_model_call
 
 # from .observability import LATENCY, REQUESTS, configure_logging, metrics_apps
 from .recommender import Recommender
@@ -254,32 +255,50 @@ def recommendations(
     exclude: str = Query(default="", description="Comma-separated news IDs to exclude."),
 ) -> dict[str, Any]:
   """Return personalized results; unknown users use the cold-start fallback."""
-  recommender = get_recommender()
   excluded = {item.strip() for item in exclude.split(",") if item.strip()}
-  result = _safe_call(recommender.recommend, user_id, k=k, exclude=excluded)
-  if not result:
-    raise HTTPException(status_code=404, detail="No recommendations available")
-
-  model = getattr(recommender, "model", None)
-  user_map = getattr(model, "user_to_idx", {})
-  mode = "two_tower" if user_id in user_map else "cold_start_popularity_exploration"
-
-  _publish_recommendation_event(
-    "recommendation_served",
+  with trace_api_model_call(
+    "api.recommendations",
     {
-      "mode": mode,
-      "result_count": len(result),
-      "news_ids": [str(row.get("news_id")) for row in result if row.get("news_id")],
+      "model_version": settings.model_version,
+      "user_id": "[REDACTED]",
+      "k": k,
+      "exclude_count": len(excluded),
     },
-    user_id=user_id,
-  )
+  ) as trace:
+    recommender = get_recommender()
+    result = _safe_call(recommender.recommend, user_id, k=k, exclude=excluded)
+    if not result:
+      raise HTTPException(status_code=404, detail="No recommendations available")
 
-  return {
-    "user_id": user_id,
-    "mode": mode,
-    "count": len(result),
-    "recommendations": result,
-  }
+    model = getattr(recommender, "model", None)
+    user_map = getattr(model, "user_to_idx", {})
+    mode = "two_tower" if user_id in user_map else "cold_start_popularity_exploration"
+
+    _publish_recommendation_event(
+      "recommendation_served",
+      {
+        "mode": mode,
+        "result_count": len(result),
+        "news_ids": [str(row.get("news_id")) for row in result if row.get("news_id")],
+      },
+      user_id=user_id,
+    )
+
+    set_trace_outputs(
+      trace,
+      {
+        "model_version": settings.model_version,
+        "mode": mode,
+        "recommendation_count": len(result),
+      },
+      trace_name="api.recommendations",
+    )
+    return {
+      "user_id": user_id,
+      "mode": mode,
+      "count": len(result),
+      "recommendations": result,
+    }
 
 
 @app.get("/users/{user_id}/profile", tags=["recommendations"])
@@ -290,50 +309,90 @@ def profile(user_id: str) -> dict[str, Any]:
 @app.post("/recommendations/cold-start/new-user", tags=["cold-start"])
 def new_user_recommendations(request: NewUserRequest) -> dict[str, Any]:
   """Popularity + deterministic exploration for a user with no history."""
-  recommender = get_recommender()
-  results = _safe_call(
-    recommender.recommend_new_user,
-    k=request.k,
-    exclude={item.strip() for item in request.exclude if item.strip()},
-  )
+  excluded = {item.strip() for item in request.exclude if item.strip()}
+  with trace_api_model_call(
+    "api.cold_start.new_user",
+    {
+      "model_version": settings.model_version,
+      "k": request.k,
+      "exclude_count": len(excluded),
+    },
+  ) as trace:
+    recommender = get_recommender()
+    results = _safe_call(
+      recommender.recommend_new_user,
+      k=request.k,
+      exclude=excluded,
+    )
 
-  _publish_recommendation_event(
-    "cold_start_new_user_recommendations_served",
-    {"result_count": len(results), "news_ids": [str(row.get("news_id")) for row in results if row.get("news_id")]},
-  )
+    _publish_recommendation_event(
+      "cold_start_new_user_recommendations_served",
+      {"result_count": len(results), "news_ids": [str(row.get("news_id")) for row in results if row.get("news_id")]},
+    )
 
-  return {
-    "mode": "popularity_plus_exploration",
-    "count": len(results),
-    "recommendations": results,
-  }
+    set_trace_outputs(
+      trace,
+      {
+        "model_version": settings.model_version,
+        "mode": "popularity_plus_exploration",
+        "recommendation_count": len(results),
+      },
+      trace_name="api.cold_start.new_user",
+    )
+    return {
+      "mode": "popularity_plus_exploration",
+      "count": len(results),
+      "recommendations": results,
+    }
 
 
 @app.post("/recommendations/cold-start/new-article", tags=["cold-start"])
 def new_article_recommendations(request: NewArticleRequest) -> dict[str, Any]:
   """Find catalog neighbors for a new article using SentenceTransformer + FAISS."""
-  recommender = get_recommender()
-  results = _safe_call(
-    recommender.recommend_new_article,
-    title=request.title.strip(),
-    category=request.category.strip(),
-    k=request.k,
-  )
-
-  _publish_recommendation_event(
-    "cold_start_new_article_recommendations_served",
+  title = request.title.strip()
+  category = request.category.strip()
+  with trace_api_model_call(
+    "api.cold_start.new_article",
     {
-      "category": request.category,
-      "result_count": len(results),
-      "news_ids": [str(row.get("news_id")) for row in results if row.get("news_id")],
+      "model_version": settings.model_version,
+      "title": "[REDACTED]",
+      "title_length": len(title),
+      "category": "[REDACTED]",
+      "category_length": len(category),
+      "k": request.k,
     },
-  )
+  ) as trace:
+    recommender = get_recommender()
+    results = _safe_call(
+      recommender.recommend_new_article,
+      title=title,
+      category=category,
+      k=request.k,
+    )
 
-  return {
-    "mode": "content_embedding_plus_popularity",
-    "count": len(results),
-    "recommendations": results,
-  }
+    _publish_recommendation_event(
+      "cold_start_new_article_recommendations_served",
+      {
+        "category": category,
+        "result_count": len(results),
+        "news_ids": [str(row.get("news_id")) for row in results if row.get("news_id")],
+      },
+    )
+
+    set_trace_outputs(
+      trace,
+      {
+        "model_version": settings.model_version,
+        "mode": "content_embedding_plus_popularity",
+        "recommendation_count": len(results),
+      },
+      trace_name="api.cold_start.new_article",
+    )
+    return {
+      "mode": "content_embedding_plus_popularity",
+      "count": len(results),
+      "recommendations": results,
+    }
 
 
 @app.get("/recommendations/similar/{news_id}", tags=["cold-start"])
@@ -342,13 +401,30 @@ def similar_item_recommendations(
     k: int = Query(default=10, ge=1, le=100),
 ) -> dict[str, Any]:
   """Find semantically similar catalog items for an existing article."""
-  results = _safe_call(get_recommender().recommend_similar_item, news_id, k=k)
-  return {
-    "news_id": news_id,
-    "mode": "content_embedding_plus_popularity",
-    "count": len(results),
-    "recommendations": results,
-  }
+  with trace_api_model_call(
+    "api.recommendations.similar_item",
+    {
+      "model_version": settings.model_version,
+      "news_id": "[REDACTED]",
+      "k": k,
+    },
+  ) as trace:
+    results = _safe_call(get_recommender().recommend_similar_item, news_id, k=k)
+    set_trace_outputs(
+      trace,
+      {
+        "model_version": settings.model_version,
+        "mode": "content_embedding_plus_popularity",
+        "recommendation_count": len(results),
+      },
+      trace_name="api.recommendations.similar_item",
+    )
+    return {
+      "news_id": news_id,
+      "mode": "content_embedding_plus_popularity",
+      "count": len(results),
+      "recommendations": results,
+    }
 
 
 @app.post("/events/interactions", status_code=202, tags=['events'])
@@ -388,8 +464,29 @@ def ingest_interaction_event(request: InteractionEventRequest) -> dict[str, Any]
 @app.post("/copilot", tags=["copilot"])
 def copilot(request: CopilotRequest) -> dict[str, Any]:
   """Explain results from recommender evidence and the local policy knowledge base."""
-  recommender = get_recommender()
-  return answer(recommender, request.user_id, request.question)
+  with trace_api_model_call(
+    "api.copilot",
+    {
+      "model_version": settings.model_version,
+      "user_id": "[REDACTED]",
+      "question": "[REDACTED]",
+      "question_length": len(request.question),
+    },
+  ) as trace:
+    recommender = get_recommender()
+    result = answer(recommender, request.user_id, request.question)
+    sources = result.get("sources", [])
+    set_trace_outputs(
+      trace,
+      {
+        "model_version": settings.model_version,
+        "provider": str(result.get("provider", "unknown")),
+        "answer_length": len(str(result.get("answer", ""))),
+        "source_count": len(sources) if isinstance(sources, list) else 0,
+      },
+      trace_name="api.copilot",
+    )
+    return result
 
 @app.get("/copilot/health", tags=["copilot", "operations"])
 def copilot_status() -> dict[str, Any]:

@@ -38,7 +38,7 @@ streaming = [
   "confluent-kafka>=2.4,<3"
 ]
 tracking = [
-  "mlflow>=2.12,<4"
+  "mlflow>=3.18,<4"
 ]
 recommendation = [
   "faiss-cpu>=1.8,<2",

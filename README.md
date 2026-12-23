@@ -47,6 +47,22 @@ Core recommendation serving does not retrain models at request time. Kafka, Qdra
 ![Demo](demo.gif)
 
 ---
+## Prometheus Metrics - Grafana Dashboard
+![metrics](image-1.png)
+
+---
+
+## Monitoring - Grafana Dashboard
+---
+![monitoring](image-2.png)
+
+## Monitoring - MLFlow Dashboard: Model + Copilot Traces
+---
+![mlflow-traces](image-3.png)
+
+![mlflow-dashboard-traces](image-4.png)
+
+---
 ## Architecture
 
 ```text
@@ -501,7 +517,7 @@ Set `RAG_ENABLED=true` to enable the LangGraph/Qdrant/Ollama path. If optional R
 
 ### MLflow
 
-The default Compose stack runs MLflow with PostgreSQL metadata storage and a persistent artifact volume. Evaluation scripts can log runs when `MLFLOW_TRACKING_URI` points to the tracking server. From the host, use `http://127.0.0.1:5000`; Compose services use `http://mlflow:5000`.
+The default Compose stack runs MLflow with PostgreSQL metadata storage and a persistent artifact volume. Evaluation scripts log runs, and model-backed API routes emit request traces, when `MLFLOW_TRACKING_URI` points to the tracking server. From the host, use `http://127.0.0.1:5000`; Compose services use `http://mlflow:5000`. API traces redact user IDs, article IDs, free-text questions, and titles; inputs retain safe request metadata, while outputs contain only model version, mode/provider, and counts.
 
 For example, with MLflow running:
 

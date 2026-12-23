@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pytest
@@ -162,6 +163,75 @@ def test_copilot_endpoint_uses_service(monkeypatch):
   assert response.status_code == 200
   assert response.json()["provider"] == "fallback"
   assert response.json()["answer"] == "Evidence-backed answer"
+
+
+def test_model_api_traces_cover_routes_without_storing_sensitive_values(monkeypatch):
+  api, _, client = client_with_stub(monkeypatch)
+  traces = []
+
+  class TraceSpan:
+    def __init__(self, record):
+      self.record = record
+
+    def set_outputs(self, outputs):
+      self.record["outputs"] = outputs
+
+  @contextmanager
+  def capture_trace(name, inputs):
+    record = {"name": name, "inputs": inputs}
+    traces.append(record)
+    yield TraceSpan(record)
+
+  monkeypatch.setattr(api, "trace_api_model_call", capture_trace)
+  monkeypatch.setattr(
+    api,
+    "answer",
+    lambda recommender, user_id, question: {
+      "answer": "private-answer",
+      "provider": "fallback",
+      "sources": [{"source_id": "private-source"}],
+    },
+  )
+
+  assert client.get(
+    "/recommendations/private-user?k=2&exclude=private-news"
+  ).status_code == 200
+  assert client.post(
+    "/recommendations/cold-start/new-user",
+    json={"k": 2, "exclude": ["private-news"]},
+  ).status_code == 200
+  assert client.post(
+    "/recommendations/cold-start/new-article",
+    json={"title": "private-title", "category": "private-category", "k": 2},
+  ).status_code == 200
+  assert client.get("/recommendations/similar/private-news?k=2").status_code == 200
+  assert client.post(
+    "/copilot",
+    json={"user_id": "private-user", "question": "private-question"},
+  ).status_code == 200
+
+  assert [trace["name"] for trace in traces] == [
+    "api.recommendations",
+    "api.cold_start.new_user",
+    "api.cold_start.new_article",
+    "api.recommendations.similar_item",
+    "api.copilot",
+  ]
+  serialized_traces = repr(traces)
+  for sensitive_value in (
+    "private-user",
+    "private-news",
+    "private-title",
+    "private-category",
+    "private-question",
+    "private-answer",
+    "private-source",
+  ):
+    assert sensitive_value not in serialized_traces
+  assert traces[0]["inputs"]["user_id"] == "[REDACTED]"
+  assert traces[2]["inputs"]["title"] == "[REDACTED]"
+  assert traces[4]["inputs"]["question"] == "[REDACTED]"
+  assert traces[4]["outputs"]["provider"] == "fallback"
 
 
 def test_liveness_does_not_require_artifacts(monkeypatch):

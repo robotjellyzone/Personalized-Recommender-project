@@ -87,7 +87,7 @@ def test_grafana_dashboard_is_valid_and_has_panels():
 def test_dockerfile_installs_recommendation_extra_and_uses_non_root_user():
   dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
   assert 'python:3.11-slim' in dockerfile
-  assert '.[recommendation,streaming]' in dockerfile
+  assert '.[recommendation,streaming,tracking]' in dockerfile
   assert 'USER 10001:10001' in dockerfile
   assert '"personalizerecommender.api:app"' in dockerfile and '"uvicorn"' in dockerfile
 
